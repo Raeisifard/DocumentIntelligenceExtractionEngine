@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raeisifard.github.io/DocumentIntelligenceExtractionEngine/schemas/cdm-1.0.0-draft.json",
+  "title": "DIEE Canonical Document Model",
+  "description": "Versioned, evidence-preserving representation of extracted document content.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "document_id", "source", "elements", "relationships", "assets", "warnings", "processing"],
+  "properties": {
+    "schema_version": { "const": "1.0.0-draft" },
+    "document_id": { "type": "string", "minLength": 1 },
+    "source": { "$ref": "#/$defs/source" },
+    "metadata": { "type": "object", "additionalProperties": true },
+    "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relationship" } },
+    "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
+    "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } },
+    "processing": { "$ref": "#/$defs/processing" }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file_name", "detected_format", "size_bytes", "sha256"],
+      "properties": {
+        "source_id": { "type": "string" },
+        "file_name": { "type": "string", "minLength": 1 },
+        "media_type": { "type": ["string", "null"] },
+        "detected_format": { "type": "string", "minLength": 1 },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_id": { "type": "string" },
+        "page_number": { "type": "integer", "minimum": 1 },
+        "slide_number": { "type": "integer", "minimum": 1 },
+        "sheet_name": { "type": "string" },
+        "message_id": { "type": "string" },
+        "object_id": { "type": "string" },
+        "bounding_box": {
+          "type": "object",
+          "required": ["x", "y", "width", "height", "coordinate_system"],
+          "properties": {
+            "x": { "type": "number" },
+            "y": { "type": "number" },
+            "width": { "type": "number", "minimum": 0 },
+            "height": { "type": "number", "minimum": 0 },
+            "coordinate_system": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "engine": { "type": "string" },
+        "engine_version": { "type": "string" },
+        "model_id": { "type": "string" },
+        "extracted_at": { "type": "string", "format": "date-time" },
+        "method": { "enum": ["native", "ocr", "layout", "vision", "model_interpretation", "manual"] },
+        "source_asset_id": { "type": "string" }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "order", "status", "content", "provenance"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "type": {
+          "enum": ["document_section", "heading", "paragraph", "text_block", "line", "span", "table", "table_row", "table_cell", "list", "list_item", "image", "figure", "caption", "chart", "diagram", "shape", "node", "connector", "edge", "link", "reference", "attachment", "annotation", "warning", "evidence"]
+        },
+        "order": { "type": "integer", "minimum": 0 },
+        "parent_id": { "type": ["string", "null"] },
+        "status": { "enum": ["observed", "normalized", "interpreted", "uncertain", "unreadable"] },
+        "content": { "type": "object", "additionalProperties": true },
+        "provenance": { "type": "array", "items": { "$ref": "#/$defs/provenance" } },
+        "confidence": {
+          "type": ["object", "null"],
+          "properties": {
+            "score": { "type": "number", "minimum": 0, "maximum": 1 },
+            "method": { "type": "string" },
+            "calibrated": { "type": "boolean" }
+          },
+          "required": ["score", "method"],
+          "additionalProperties": false
+        },
+        "evidence_ids": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "source_id", "target_id", "direction", "status"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "source_id": { "type": "string" },
+        "target_id": { "type": "string" },
+        "direction": { "enum": ["forward", "reverse", "bidirectional", "unknown", "not_applicable"] },
+        "status": { "enum": ["observed", "inferred", "uncertain"] },
+        "provenance": { "type": "array", "items": { "$ref": "#/$defs/provenance" } },
+        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+      }
+    },
+    "asset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "relative_path", "media_type", "sha256", "role"],
+      "properties": {
+        "id": { "type": "string" },
+        "relative_path": { "type": "string", "pattern": "^(?!/)(?!.*\\\\.\\.).+" },
+        "media_type": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "role": { "enum": ["source_image", "page_render", "table_render", "diagram_crop", "extracted_image", "other"] }
+      }
+    },
+    "warning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "severity"],
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "severity": { "enum": ["info", "warning", "error"] },
+        "element_id": { "type": "string" },
+        "provenance": { "$ref": "#/$defs/provenance" }
+      }
+    },
+    "processing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pipeline_version", "started_at"],
+      "properties": {
+        "pipeline_version": { "type": "string" },
+        "started_at": { "type": "string", "format": "date-time" },
+        "completed_at": { "type": ["string", "null"], "format": "date-time" },
+        "engine_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+        "model_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+        "runtime": { "type": "object", "additionalProperties": true }
+      }
+    }
+  }
+}
