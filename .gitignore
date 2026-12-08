@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data and extracted documents
+data/
+storage/
+workspaces/
+results/
+uploads/
+*.sqlite
+*.sqlite3
+*.db
+
+# Model weights, caches and large generated assets
+models/
+model-cache/
+.cache/
+huggingface/
+transformers/
+*.safetensors
+*.gguf
+*.onnx
+*.pt
+*.pth
+*.bin
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
