@@ -1,144 +1,2903 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raeisifard.github.io/DocumentIntelligenceExtractionEngine/schemas/cdm-1.0.0-draft.json",
-  "title": "DIEE Canonical Document Model",
-  "description": "Versioned, evidence-preserving representation of extracted document content.",
-  "type": "object",
-  "additionalProperties": false,
-  "required": ["schema_version", "document_id", "source", "elements", "relationships", "assets", "warnings", "processing"],
-  "properties": {
-    "schema_version": { "const": "1.0.0-draft" },
-    "document_id": { "type": "string", "minLength": 1 },
-    "source": { "$ref": "#/$defs/source" },
-    "metadata": { "type": "object", "additionalProperties": true },
-    "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
-    "relationships": { "type": "array", "items": { "$ref": "#/$defs/relationship" } },
-    "assets": { "type": "array", "items": { "$ref": "#/$defs/asset" } },
-    "warnings": { "type": "array", "items": { "$ref": "#/$defs/warning" } },
-    "processing": { "$ref": "#/$defs/processing" }
-  },
   "$defs": {
-    "source": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["file_name", "detected_format", "size_bytes", "sha256"],
-      "properties": {
-        "source_id": { "type": "string" },
-        "file_name": { "type": "string", "minLength": 1 },
-        "media_type": { "type": ["string", "null"] },
-        "detected_format": { "type": "string", "minLength": 1 },
-        "size_bytes": { "type": "integer", "minimum": 0 },
-        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
-      }
+    "AssetRole": {
+      "enum": [
+        "source_image",
+        "page_render",
+        "table_render",
+        "diagram_crop",
+        "extracted_image",
+        "other"
+      ],
+      "title": "AssetRole",
+      "type": "string"
     },
-    "provenance": {
-      "type": "object",
+    "BoundingBox": {
       "additionalProperties": false,
       "properties": {
-        "source_id": { "type": "string" },
-        "page_number": { "type": "integer", "minimum": 1 },
-        "slide_number": { "type": "integer", "minimum": 1 },
-        "sheet_name": { "type": "string" },
-        "message_id": { "type": "string" },
-        "object_id": { "type": "string" },
-        "bounding_box": {
-          "type": "object",
-          "required": ["x", "y", "width", "height", "coordinate_system"],
-          "properties": {
-            "x": { "type": "number" },
-            "y": { "type": "number" },
-            "width": { "type": "number", "minimum": 0 },
-            "height": { "type": "number", "minimum": 0 },
-            "coordinate_system": { "type": "string" }
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "minimum": 0,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "minimum": 0,
+          "title": "Height",
+          "type": "number"
+        },
+        "coordinate_system": {
+          "minLength": 1,
+          "title": "Coordinate System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "coordinate_system"
+      ],
+      "title": "BoundingBox",
+      "type": "object"
+    },
+    "CellState": {
+      "enum": [
+        "present",
+        "empty",
+        "unreadable",
+        "value_unavailable"
+      ],
+      "title": "CellState",
+      "type": "string"
+    },
+    "ChartAxis": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "dimension": {
+          "enum": [
+            "x",
+            "y",
+            "z",
+            "category",
+            "value",
+            "other"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "scale": {
+          "default": "unknown",
+          "enum": [
+            "linear",
+            "logarithmic",
+            "category",
+            "time",
+            "unknown"
+          ],
+          "title": "Scale",
+          "type": "string"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "id",
+        "dimension"
+      ],
+      "title": "ChartAxis",
+      "type": "object"
+    },
+    "ChartDataPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "value": {
+          "$ref": "#/$defs/ValueRecord"
+        },
+        "source_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Object Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
           },
-          "additionalProperties": false
+          "title": "Evidence Ids",
+          "type": "array"
         },
-        "engine": { "type": "string" },
-        "engine_version": { "type": "string" },
-        "model_id": { "type": "string" },
-        "extracted_at": { "type": "string", "format": "date-time" },
-        "method": { "enum": ["native", "ocr", "layout", "vision", "model_interpretation", "manual"] },
-        "source_asset_id": { "type": "string" }
-      }
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "value"
+      ],
+      "title": "ChartDataPoint",
+      "type": "object"
     },
-    "element": {
-      "type": "object",
+    "ChartPayload": {
       "additionalProperties": false,
-      "required": ["id", "type", "order", "status", "content", "provenance"],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
-        "type": {
-          "enum": ["document_section", "heading", "paragraph", "text_block", "line", "span", "table", "table_row", "table_cell", "list", "list_item", "image", "figure", "caption", "chart", "diagram", "shape", "node", "connector", "edge", "link", "reference", "attachment", "annotation", "warning", "evidence"]
+        "kind": {
+          "const": "chart",
+          "title": "Kind",
+          "type": "string"
         },
-        "order": { "type": "integer", "minimum": 0 },
-        "parent_id": { "type": ["string", "null"] },
-        "status": { "enum": ["observed", "normalized", "interpreted", "uncertain", "unreadable"] },
-        "content": { "type": "object", "additionalProperties": true },
-        "provenance": { "type": "array", "items": { "$ref": "#/$defs/provenance" } },
+        "chart_type": {
+          "minLength": 1,
+          "title": "Chart Type",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "axes": {
+          "items": {
+            "$ref": "#/$defs/ChartAxis"
+          },
+          "title": "Axes",
+          "type": "array"
+        },
+        "series": {
+          "items": {
+            "$ref": "#/$defs/ChartSeries"
+          },
+          "title": "Series",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "chart_type"
+      ],
+      "title": "ChartPayload",
+      "type": "object"
+    },
+    "ChartSeries": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "legend": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Object Id"
+        },
+        "x_axis_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "X Axis Id"
+        },
+        "y_axis_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Y Axis Id"
+        },
+        "data_points": {
+          "items": {
+            "$ref": "#/$defs/ChartDataPoint"
+          },
+          "title": "Data Points",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "order"
+      ],
+      "title": "ChartSeries",
+      "type": "object"
+    },
+    "Confidence": {
+      "additionalProperties": false,
+      "properties": {
+        "score": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Score",
+          "type": "number"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "calibrated": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Calibrated"
+        }
+      },
+      "required": [
+        "score",
+        "method"
+      ],
+      "title": "Confidence",
+      "type": "object"
+    },
+    "ConnectorPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "items": {
+            "$ref": "#/$defs/CoordinatePoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "start_element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Element Id"
+        },
+        "end_element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Element Id"
+        },
+        "start_arrowhead": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Arrowhead"
+        },
+        "end_arrowhead": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Arrowhead"
+        },
+        "line_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Style"
+        },
+        "visual_direction": {
+          "default": "unknown",
+          "enum": [
+            "forward",
+            "reverse",
+            "bidirectional",
+            "unknown"
+          ],
+          "title": "Visual Direction",
+          "type": "string"
+        },
+        "source_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Object Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "kind": {
+          "const": "connector",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ConnectorPayload",
+      "type": "object"
+    },
+    "CoordinatePoint": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "title": "Y",
+          "type": "number"
+        },
+        "coordinate_system": {
+          "minLength": 1,
+          "title": "Coordinate System",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "coordinate_system"
+      ],
+      "title": "CoordinatePoint",
+      "type": "object"
+    },
+    "DiagramPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "diagram",
+          "title": "Kind",
+          "type": "string"
+        },
+        "diagram_type": {
+          "minLength": 1,
+          "title": "Diagram Type",
+          "type": "string"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "coordinate_system": {
+          "minLength": 1,
+          "title": "Coordinate System",
+          "type": "string"
+        },
+        "canvas_width": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canvas Width"
+        },
+        "canvas_height": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Canvas Height"
+        },
+        "child_element_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Child Element Ids",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "diagram_type",
+        "coordinate_system"
+      ],
+      "title": "DiagramPayload",
+      "type": "object"
+    },
+    "EdgePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "points": {
+          "items": {
+            "$ref": "#/$defs/CoordinatePoint"
+          },
+          "title": "Points",
+          "type": "array"
+        },
+        "start_element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Element Id"
+        },
+        "end_element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Element Id"
+        },
+        "start_arrowhead": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Arrowhead"
+        },
+        "end_arrowhead": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Arrowhead"
+        },
+        "line_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Style"
+        },
+        "visual_direction": {
+          "default": "unknown",
+          "enum": [
+            "forward",
+            "reverse",
+            "bidirectional",
+            "unknown"
+          ],
+          "title": "Visual Direction",
+          "type": "string"
+        },
+        "source_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Object Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "kind": {
+          "const": "edge",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "EdgePayload",
+      "type": "object"
+    },
+    "ElementStatus": {
+      "enum": [
+        "observed",
+        "normalized",
+        "interpreted",
+        "uncertain",
+        "unreadable"
+      ],
+      "title": "ElementStatus",
+      "type": "string"
+    },
+    "ElementType": {
+      "enum": [
+        "document_section",
+        "heading",
+        "paragraph",
+        "text_block",
+        "line",
+        "span",
+        "table",
+        "table_row",
+        "table_cell",
+        "list",
+        "list_item",
+        "image",
+        "figure",
+        "caption",
+        "chart",
+        "diagram",
+        "shape",
+        "node",
+        "connector",
+        "edge",
+        "link",
+        "reference",
+        "attachment",
+        "annotation",
+        "warning",
+        "evidence"
+      ],
+      "title": "ElementType",
+      "type": "string"
+    },
+    "EvidencePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "evidence",
+          "title": "Kind",
+          "type": "string"
+        },
+        "evidence_type": {
+          "minLength": 1,
+          "title": "Evidence Type",
+          "type": "string"
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Raw Value"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        }
+      },
+      "required": [
+        "kind",
+        "evidence_type"
+      ],
+      "title": "EvidencePayload",
+      "type": "object",
+      "anyOf": [
+        {
+          "required": [
+            "raw_value"
+          ],
+          "properties": {
+            "raw_value": {
+              "not": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "required": [
+            "asset_id"
+          ],
+          "properties": {
+            "asset_id": {
+              "not": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ExtractionMethod": {
+      "enum": [
+        "native",
+        "ocr",
+        "layout",
+        "vision",
+        "model_interpretation",
+        "manual"
+      ],
+      "title": "ExtractionMethod",
+      "type": "string"
+    },
+    "GenericPayload": {
+      "additionalProperties": false,
+      "description": "Constrained extension payload for not-yet-specialized element types.",
+      "properties": {
+        "kind": {
+          "const": "generic",
+          "title": "Kind",
+          "type": "string"
+        },
+        "extension_id": {
+          "minLength": 1,
+          "title": "Extension Id",
+          "type": "string"
+        },
+        "data": {
+          "additionalProperties": true,
+          "title": "Data",
+          "type": "object"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "extension_id"
+      ],
+      "title": "GenericPayload",
+      "type": "object"
+    },
+    "ImagePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "image",
+          "title": "Kind",
+          "type": "string"
+        },
+        "asset_id": {
+          "minLength": 1,
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "width": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Width"
+        },
+        "height": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Height"
+        },
+        "alt_text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "caption_element_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Caption Element Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "asset_id"
+      ],
+      "title": "ImagePayload",
+      "type": "object"
+    },
+    "Interpretation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
         "confidence": {
-          "type": ["object", "null"],
-          "properties": {
-            "score": { "type": "number", "minimum": 0, "maximum": 1 },
-            "method": { "type": "string" },
-            "calibrated": { "type": "boolean" }
-          },
-          "required": ["score", "method"],
-          "additionalProperties": false
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
-        "evidence_ids": { "type": "array", "items": { "type": "string" } }
-      }
+        "derived_from": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Derived From",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "value",
+        "method"
+      ],
+      "title": "Interpretation",
+      "type": "object"
     },
-    "relationship": {
-      "type": "object",
+    "ListItemPayload": {
       "additionalProperties": false,
-      "required": ["id", "type", "source_id", "target_id", "direction", "status"],
       "properties": {
-        "id": { "type": "string" },
-        "type": { "type": "string" },
-        "source_id": { "type": "string" },
-        "target_id": { "type": "string" },
-        "direction": { "enum": ["forward", "reverse", "bidirectional", "unknown", "not_applicable"] },
-        "status": { "enum": ["observed", "inferred", "uncertain"] },
-        "provenance": { "type": "array", "items": { "$ref": "#/$defs/provenance" } },
-        "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
-      }
+        "kind": {
+          "const": "list_item",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/ValueRecord"
+        },
+        "ordinal": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ordinal"
+        },
+        "child_item_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Child Item Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "ListItemPayload",
+      "type": "object"
+    },
+    "ListPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "list",
+          "title": "Kind",
+          "type": "string"
+        },
+        "ordered": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ordered"
+        },
+        "item_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Item Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "ListPayload",
+      "type": "object"
+    },
+    "NodePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "node",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoundingBox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_order": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Order"
+        },
+        "shape_element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Shape Element Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "NodePayload",
+      "type": "object"
+    },
+    "NormalizedValue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "method": {
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "derived_from": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Derived From",
+          "type": "array"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "value",
+        "method"
+      ],
+      "title": "NormalizedValue",
+      "type": "object"
+    },
+    "ObservedValue": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Value"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "value"
+      ],
+      "title": "ObservedValue",
+      "type": "object"
+    },
+    "RelationshipDirection": {
+      "enum": [
+        "forward",
+        "reverse",
+        "bidirectional",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "RelationshipDirection",
+      "type": "string"
+    },
+    "RelationshipStatus": {
+      "enum": [
+        "observed",
+        "inferred",
+        "uncertain"
+      ],
+      "title": "RelationshipStatus",
+      "type": "string"
+    },
+    "ShapePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "shape",
+          "title": "Kind",
+          "type": "string"
+        },
+        "shape_type": {
+          "minLength": 1,
+          "title": "Shape Type",
+          "type": "string"
+        },
+        "geometry": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoundingBox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rotation_degrees": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rotation Degrees"
+        },
+        "fill_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fill Color"
+        },
+        "border_color": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Border Color"
+        },
+        "border_width": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Border Width"
+        },
+        "border_style": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Border Style"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Object Id"
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "shape_type"
+      ],
+      "title": "ShapePayload",
+      "type": "object"
+    },
+    "TableCellPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table_cell",
+          "title": "Kind",
+          "type": "string"
+        },
+        "row_index": {
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "column_index": {
+          "minimum": 0,
+          "title": "Column Index",
+          "type": "integer"
+        },
+        "row_span": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Row Span",
+          "type": "integer"
+        },
+        "column_span": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Column Span",
+          "type": "integer"
+        },
+        "is_header": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Header"
+        },
+        "state": {
+          "$ref": "#/$defs/CellState",
+          "default": "present"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind",
+        "row_index",
+        "column_index"
+      ],
+      "title": "TableCellPayload",
+      "type": "object",
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "not": {
+                  "required": [
+                    "state"
+                  ]
+                }
+              },
+              {
+                "properties": {
+                  "state": {
+                    "const": "present"
+                  }
+                },
+                "required": [
+                  "state"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "not": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "enum": [
+                  "unreadable",
+                  "value_unavailable"
+                ]
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "properties": {
+              "value": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "empty"
+              }
+            },
+            "required": [
+              "state"
+            ]
+          },
+          "then": {
+            "if": {
+              "properties": {
+                "value": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "value"
+              ]
+            },
+            "then": {
+              "properties": {
+                "value": {
+                  "properties": {
+                    "observed": {
+                      "items": {
+                        "properties": {
+                          "value": {
+                            "const": ""
+                          }
+                        },
+                        "required": [
+                          "value"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "TablePayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table",
+          "title": "Kind",
+          "type": "string"
+        },
+        "row_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Row Ids",
+          "type": "array"
+        },
+        "row_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Count"
+        },
+        "column_count": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column Count"
+        },
+        "title": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ValueRecord"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "TablePayload",
+      "type": "object"
+    },
+    "TableRowPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "table_row",
+          "title": "Kind",
+          "type": "string"
+        },
+        "row_index": {
+          "minimum": 0,
+          "title": "Row Index",
+          "type": "integer"
+        },
+        "cell_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cell Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "row_index"
+      ],
+      "title": "TableRowPayload",
+      "type": "object"
+    },
+    "TextPayload": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "text",
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "$ref": "#/$defs/ValueRecord"
+        },
+        "segments": {
+          "items": {
+            "$ref": "#/$defs/TextSegment"
+          },
+          "title": "Segments",
+          "type": "array"
+        },
+        "language": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Language"
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "enum": [
+                "ltr",
+                "rtl",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Direction"
+        },
+        "reading_order": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reading Order"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "TextPayload",
+      "type": "object"
+    },
+    "TextSegment": {
+      "additionalProperties": false,
+      "properties": {
+        "order": {
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "value": {
+          "$ref": "#/$defs/ValueRecord"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        }
+      },
+      "required": [
+        "order",
+        "value"
+      ],
+      "title": "TextSegment",
+      "type": "object"
+    },
+    "ValueRecord": {
+      "additionalProperties": false,
+      "description": "Independent observations, transformations and interpretations.",
+      "properties": {
+        "observed": {
+          "items": {
+            "$ref": "#/$defs/ObservedValue"
+          },
+          "title": "Observed",
+          "type": "array"
+        },
+        "normalized": {
+          "items": {
+            "$ref": "#/$defs/NormalizedValue"
+          },
+          "title": "Normalized",
+          "type": "array"
+        },
+        "interpretations": {
+          "items": {
+            "$ref": "#/$defs/Interpretation"
+          },
+          "title": "Interpretations",
+          "type": "array"
+        }
+      },
+      "title": "ValueRecord",
+      "type": "object"
+    },
+    "WarningSeverity": {
+      "enum": [
+        "info",
+        "warning",
+        "error"
+      ],
+      "title": "WarningSeverity",
+      "type": "string"
     },
     "asset": {
-      "type": "object",
       "additionalProperties": false,
-      "required": ["id", "relative_path", "media_type", "sha256", "role"],
       "properties": {
-        "id": { "type": "string" },
-        "relative_path": { "type": "string", "pattern": "^(?!/)(?!.*\\\\.\\.).+" },
-        "media_type": { "type": "string" },
-        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
-        "role": { "enum": ["source_image", "page_render", "table_render", "diagram_crop", "extracted_image", "other"] }
-      }
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "relative_path": {
+          "minLength": 1,
+          "pattern": "^(?!/)(?![A-Za-z]:)(?!.*\\\\)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*\\/$).+$",
+          "title": "Relative Path",
+          "type": "string"
+        },
+        "media_type": {
+          "minLength": 1,
+          "title": "Media Type",
+          "type": "string"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/AssetRole"
+        }
+      },
+      "required": [
+        "id",
+        "relative_path",
+        "media_type",
+        "sha256",
+        "role"
+      ],
+      "title": "Asset",
+      "type": "object"
     },
-    "warning": {
-      "type": "object",
+    "element": {
       "additionalProperties": false,
-      "required": ["code", "message", "severity"],
       "properties": {
-        "code": { "type": "string" },
-        "message": { "type": "string" },
-        "severity": { "enum": ["info", "warning", "error"] },
-        "element_id": { "type": "string" },
-        "provenance": { "$ref": "#/$defs/provenance" }
-      }
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ElementType"
+        },
+        "order": {
+          "minimum": 0,
+          "title": "Order",
+          "type": "integer"
+        },
+        "parent_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Parent Id"
+        },
+        "status": {
+          "$ref": "#/$defs/ElementStatus"
+        },
+        "content": {
+          "discriminator": {
+            "mapping": {
+              "chart": "#/$defs/ChartPayload",
+              "connector": "#/$defs/ConnectorPayload",
+              "diagram": "#/$defs/DiagramPayload",
+              "edge": "#/$defs/EdgePayload",
+              "evidence": "#/$defs/EvidencePayload",
+              "generic": "#/$defs/GenericPayload",
+              "image": "#/$defs/ImagePayload",
+              "list": "#/$defs/ListPayload",
+              "list_item": "#/$defs/ListItemPayload",
+              "node": "#/$defs/NodePayload",
+              "shape": "#/$defs/ShapePayload",
+              "table": "#/$defs/TablePayload",
+              "table_cell": "#/$defs/TableCellPayload",
+              "table_row": "#/$defs/TableRowPayload",
+              "text": "#/$defs/TextPayload"
+            },
+            "propertyName": "kind"
+          },
+          "oneOf": [
+            {
+              "$ref": "#/$defs/TextPayload"
+            },
+            {
+              "$ref": "#/$defs/ListPayload"
+            },
+            {
+              "$ref": "#/$defs/ListItemPayload"
+            },
+            {
+              "$ref": "#/$defs/TablePayload"
+            },
+            {
+              "$ref": "#/$defs/TableRowPayload"
+            },
+            {
+              "$ref": "#/$defs/TableCellPayload"
+            },
+            {
+              "$ref": "#/$defs/ImagePayload"
+            },
+            {
+              "$ref": "#/$defs/EvidencePayload"
+            },
+            {
+              "$ref": "#/$defs/ChartPayload"
+            },
+            {
+              "$ref": "#/$defs/DiagramPayload"
+            },
+            {
+              "$ref": "#/$defs/ShapePayload"
+            },
+            {
+              "$ref": "#/$defs/NodePayload"
+            },
+            {
+              "$ref": "#/$defs/ConnectorPayload"
+            },
+            {
+              "$ref": "#/$defs/EdgePayload"
+            },
+            {
+              "$ref": "#/$defs/GenericPayload"
+            }
+          ],
+          "title": "Content"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "evidence_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Ids",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "order",
+        "status",
+        "content",
+        "provenance"
+      ],
+      "title": "Element",
+      "type": "object",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "chart"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "chart"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "connector"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "connector"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "diagram"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "diagram"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "edge"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "edge"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "evidence"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "evidence"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "annotation",
+                  "attachment",
+                  "document_section",
+                  "link",
+                  "reference",
+                  "warning"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "generic"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "figure",
+                  "image"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "image"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "list"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "list_item"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "list_item"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "node"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "node"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "shape"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "shape"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "table"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "table"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "table_cell"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "table_cell"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "table_row"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "table_row"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "caption",
+                  "heading",
+                  "line",
+                  "paragraph",
+                  "span",
+                  "text_block"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "properties": {
+              "content": {
+                "properties": {
+                  "kind": {
+                    "const": "text"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              }
+            }
+          }
+        }
+      ]
     },
     "processing": {
-      "type": "object",
       "additionalProperties": false,
-      "required": ["pipeline_version", "started_at"],
       "properties": {
-        "pipeline_version": { "type": "string" },
-        "started_at": { "type": "string", "format": "date-time" },
-        "completed_at": { "type": ["string", "null"], "format": "date-time" },
-        "engine_versions": { "type": "object", "additionalProperties": { "type": "string" } },
-        "model_versions": { "type": "object", "additionalProperties": { "type": "string" } },
-        "runtime": { "type": "object", "additionalProperties": true }
-      }
+        "pipeline_version": {
+          "minLength": 1,
+          "title": "Pipeline Version",
+          "type": "string"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "completed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Completed At"
+        },
+        "engine_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Engine Versions",
+          "type": "object"
+        },
+        "model_versions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Model Versions",
+          "type": "object"
+        },
+        "runtime": {
+          "additionalProperties": true,
+          "title": "Runtime",
+          "type": "object"
+        }
+      },
+      "required": [
+        "pipeline_version",
+        "started_at"
+      ],
+      "title": "Processing",
+      "type": "object"
+    },
+    "provenance": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "page_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Page Number"
+        },
+        "slide_number": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Slide Number"
+        },
+        "sheet_name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sheet Name"
+        },
+        "message_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message Id"
+        },
+        "object_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Object Id"
+        },
+        "bounding_box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BoundingBox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "engine": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine"
+        },
+        "engine_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Engine Version"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Model Id"
+        },
+        "extracted_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Extracted At"
+        },
+        "method": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ExtractionMethod"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "source_asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Asset Id"
+        }
+      },
+      "title": "Provenance",
+      "type": "object"
+    },
+    "relationship": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "minLength": 1,
+          "title": "Type",
+          "type": "string"
+        },
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "target_id": {
+          "minLength": 1,
+          "title": "Target Id",
+          "type": "string"
+        },
+        "direction": {
+          "$ref": "#/$defs/RelationshipDirection"
+        },
+        "status": {
+          "$ref": "#/$defs/RelationshipStatus"
+        },
+        "provenance": {
+          "items": {
+            "$ref": "#/$defs/provenance"
+          },
+          "title": "Provenance",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source_id",
+        "target_id",
+        "direction",
+        "status"
+      ],
+      "title": "Relationship",
+      "type": "object"
+    },
+    "source": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Id"
+        },
+        "file_name": {
+          "minLength": 1,
+          "title": "File Name",
+          "type": "string"
+        },
+        "media_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Media Type"
+        },
+        "detected_format": {
+          "minLength": 1,
+          "title": "Detected Format",
+          "type": "string"
+        },
+        "size_bytes": {
+          "minimum": 0,
+          "title": "Size Bytes",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-fA-F0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "file_name",
+        "detected_format",
+        "size_bytes",
+        "sha256"
+      ],
+      "title": "Source",
+      "type": "object"
+    },
+    "warning": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "minLength": 1,
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/WarningSeverity"
+        },
+        "element_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Element Id"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/provenance"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "severity"
+      ],
+      "title": "CDMWarning",
+      "type": "object"
     }
-  }
+  },
+  "additionalProperties": false,
+  "description": "Versioned, evidence-preserving representation of extracted document content.",
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0-draft",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "document_id": {
+      "minLength": 1,
+      "title": "Document Id",
+      "type": "string"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    },
+    "elements": {
+      "items": {
+        "$ref": "#/$defs/element"
+      },
+      "title": "Elements",
+      "type": "array"
+    },
+    "relationships": {
+      "items": {
+        "$ref": "#/$defs/relationship"
+      },
+      "title": "Relationships",
+      "type": "array"
+    },
+    "assets": {
+      "items": {
+        "$ref": "#/$defs/asset"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
+    "warnings": {
+      "items": {
+        "$ref": "#/$defs/warning"
+      },
+      "title": "Warnings",
+      "type": "array"
+    },
+    "processing": {
+      "$ref": "#/$defs/processing"
+    }
+  },
+  "required": [
+    "schema_version",
+    "document_id",
+    "source",
+    "elements",
+    "relationships",
+    "assets",
+    "warnings",
+    "processing"
+  ],
+  "title": "DIEE Canonical Document Model",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raeisifard.github.io/DocumentIntelligenceExtractionEngine/schemas/cdm-1.0.0-draft.json"
 }

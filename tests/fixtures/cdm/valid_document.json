@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0-draft",
+  "document_id": "doc-001",
+  "source": {
+    "file_name": "sample.pdf",
+    "detected_format": "pdf",
+    "size_bytes": 1024,
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "source_id": "source-001"
+  },
+  "elements": [
+    {
+      "id": "heading-1",
+      "type": "heading",
+      "order": 0,
+      "status": "observed",
+      "content": {
+        "kind": "text",
+        "value": {
+          "observed": [
+            {
+              "id": "obs-heading-1",
+              "value": "Sample",
+              "evidence_ids": [
+                "evidence-1"
+              ]
+            }
+          ]
+        }
+      },
+      "provenance": [
+        {
+          "source_id": "source-001",
+          "page_number": 1,
+          "method": "native",
+          "extracted_at": "2026-12-08T10:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "evidence-1",
+      "type": "evidence",
+      "order": 1,
+      "status": "observed",
+      "content": {
+        "kind": "evidence",
+        "evidence_type": "text",
+        "raw_value": "Sample"
+      },
+      "provenance": []
+    }
+  ],
+  "relationships": [],
+  "assets": [
+    {
+      "id": "asset-1",
+      "relative_path": "assets/page-1.png",
+      "media_type": "image/png",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "role": "page_render"
+    }
+  ],
+  "warnings": [],
+  "processing": {
+    "pipeline_version": "0.1.0",
+    "started_at": "2026-12-08T10:00:00Z"
+  }
+}
