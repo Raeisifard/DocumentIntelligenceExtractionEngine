@@ -38,3 +38,22 @@ def test_terminal_job_cannot_restart() -> None:
     job = make_job().transition(JobStatus.CANCELLED)
     with pytest.raises(ValueError, match="Invalid job transition"):
         job.transition(JobStatus.VALIDATING)
+
+
+@pytest.mark.parametrize(
+    "target",
+    [JobStatus.COMPLETED, JobStatus.COMPLETED_WITH_WARNINGS],
+)
+def test_completed_job_always_has_full_progress(target: JobStatus) -> None:
+    from dataclasses import replace
+
+    exporting_job = replace(
+        make_job(),
+        status=JobStatus.EXPORTING,
+        progress=80,
+    )
+
+    completed = exporting_job.transition(target, progress=90)
+
+    assert completed.status is target
+    assert completed.progress == 100

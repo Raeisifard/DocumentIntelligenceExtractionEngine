@@ -18,3 +18,18 @@ def test_job_repository_persists_lifecycle(tmp_path) -> None:
     assert loaded.progress == 10
     assert loaded.source_filename == "sample.pdf"
     assert loaded.source_sha256 == "a" * 64
+
+
+def test_job_repository_rejects_update_for_missing_job(tmp_path) -> None:
+    from dataclasses import replace
+
+    import pytest
+
+    repository = SQLiteJobRepository(tmp_path / "jobs.sqlite3")
+    repository.initialize()
+
+    created = repository.create("sample.pdf", "a" * 64)
+    missing_job = replace(created, id="missing-job")
+
+    with pytest.raises(KeyError, match="Job not found: missing-job"):
+        repository.update(missing_job)

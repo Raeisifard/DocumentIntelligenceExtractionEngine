@@ -43,3 +43,8 @@ transformers/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local development and test artifacts
+.coverage.*
+coverage.xml
+.patch-backup/
