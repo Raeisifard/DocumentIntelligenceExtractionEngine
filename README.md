@@ -17,8 +17,8 @@ The product owner approved the technical specification on 2026-12-08. Developmen
 
 | Phase | Status |
 |---|---|
-| 0 — Detailed design | In progress |
-| 1 — Application foundation | Not started |
+| 0 — Detailed design | Completed (baseline accepted) |
+| 1 — Application foundation | In progress |
 | 2 — Ingestion and safe file handling | Not started |
 | 3 — PDF intelligence | Not started |
 
