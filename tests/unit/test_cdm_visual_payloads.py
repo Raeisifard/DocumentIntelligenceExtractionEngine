@@ -407,3 +407,81 @@ def test_visual_connection_rejects_provenance_with_unknown_asset():
 
     with pytest.raises(ValueError, match="asset"):
         CanonicalDocument.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("axis_dimension", "axis_role"),
+    [
+        ("y", "x"),
+        ("z", "x"),
+        ("other", "x"),
+        ("x", "y"),
+        ("category", "y"),
+        ("z", "y"),
+        ("other", "y"),
+    ],
+)
+def test_chart_rejects_axis_with_incompatible_dimension(axis_dimension, axis_role):
+    data = base_document()
+
+    axis_id = "axis-test"
+    series = {
+        "id": "series-test",
+        "order": 0,
+        "data_points": [],
+    }
+    series[f"{axis_role}_axis_id"] = axis_id
+
+    data["elements"][0] = element(
+        "chart-test",
+        "chart",
+        {
+            "kind": "chart",
+            "chart_type": "bar",
+            "axes": [
+                {"id": axis_id, "dimension": axis_dimension},
+            ],
+            "series": [series],
+        },
+        0,
+    )
+
+    with pytest.raises(ValueError, match=f"invalid {axis_role.upper()} dimension"):
+        CanonicalDocument.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("axis_dimension", "axis_role"),
+    [
+        ("x", "x"),
+        ("category", "x"),
+        ("y", "y"),
+        ("value", "y"),
+    ],
+)
+def test_chart_accepts_axis_with_compatible_dimension(axis_dimension, axis_role):
+    data = base_document()
+
+    axis_id = "axis-test"
+    series = {
+        "id": "series-test",
+        "order": 0,
+        "data_points": [],
+    }
+    series[f"{axis_role}_axis_id"] = axis_id
+
+    data["elements"][0] = element(
+        "chart-test",
+        "chart",
+        {
+            "kind": "chart",
+            "chart_type": "bar",
+            "axes": [
+                {"id": axis_id, "dimension": axis_dimension},
+            ],
+            "series": [series],
+        },
+        0,
+    )
+
+    CanonicalDocument.model_validate(data)

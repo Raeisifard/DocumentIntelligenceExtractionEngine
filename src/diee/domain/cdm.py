@@ -429,10 +429,13 @@ _ELEMENT_CONTENT_KIND: dict[ElementType, str] = {
     ElementType.NODE: "node",
     ElementType.CONNECTOR: "connector",
     ElementType.EDGE: "edge",
+    ElementType.DOCUMENT_SECTION: "generic",
+    ElementType.LINK: "generic",
+    ElementType.REFERENCE: "generic",
+    ElementType.ATTACHMENT: "generic",
+    ElementType.ANNOTATION: "generic",
+    ElementType.WARNING: "generic",
 }
-
-for _element_type in ElementType:
-    _ELEMENT_CONTENT_KIND.setdefault(_element_type, "generic")
 
 
 class Element(CDMModel):
@@ -806,14 +809,36 @@ class CanonicalDocument(CDMModel):
                 _ensure_unique(axis_ids, f"chart '{element.id}' axis")
                 _ensure_unique(series_ids, f"chart '{element.id}' series")
                 axis_id_set = set(axis_ids)
+                axes_by_id = {axis.id: axis for axis in payload.axes}
 
                 validate_payload_evidence(payload.evidence_ids)
+
+                x_axis_dimensions = {"x", "category"}
+                y_axis_dimensions = {"y", "value"}
 
                 for series in payload.series:
                     for axis_id in (series.x_axis_id, series.y_axis_id):
                         if axis_id is not None and axis_id not in axis_id_set:
                             raise ValueError(
                                 f"Chart series '{series.id}' references unknown axis '{axis_id}'"
+                            )
+
+                    if series.x_axis_id is not None:
+                        x_axis = axes_by_id[series.x_axis_id]
+                        if x_axis.dimension not in x_axis_dimensions:
+                            raise ValueError(
+                                f"Chart series '{series.id}' references axis "
+                                f"'{x_axis.id}' with invalid X dimension "
+                                f"'{x_axis.dimension}'"
+                            )
+
+                    if series.y_axis_id is not None:
+                        y_axis = axes_by_id[series.y_axis_id]
+                        if y_axis.dimension not in y_axis_dimensions:
+                            raise ValueError(
+                                f"Chart series '{series.id}' references axis "
+                                f"'{y_axis.id}' with invalid Y dimension "
+                                f"'{y_axis.dimension}'"
                             )
 
                     point_ids = [point.id for point in series.data_points]
