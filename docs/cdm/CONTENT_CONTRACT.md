@@ -285,6 +285,11 @@ A table row uses `kind: table_row`.
 
 A table cell uses `kind: table_cell`.
 
+Each cell's `row_index` must match the `row_index` of its owning
+`TableRowPayload`. When table dimensions are declared, row indexes and
+merged-cell extents must remain within the declared `row_count` and
+`column_count`.
+
 A cell should support:
 
 - Row index.
@@ -541,19 +546,26 @@ records rather than destructive edits to prior observations.
 `kind: generic` is reserved for element types that do not yet have
 a specialized content contract.
 
-It should support:
+The current GenericPayload envelope contains:
 
-- A documented extension identifier.
-- Structured extension data.
-- Evidence references.
-- Provenance.
+- A non-empty extension identifier (`extension_id`).
+- An extension data object (`data`).
+- Evidence references (`evidence_ids`).
+
+The envelope rejects unknown sibling properties. However, `data` is
+currently a free-form JSON object. Its internal keys and values are not
+validated against an extension-specific schema, and the current
+implementation does not resolve `extension_id` through an extension
+registry.
+
+Consumers must not treat this free-form extension data as equivalent
+to a specialized, strongly typed CDM payload.
 
 Generic payloads must not be used as a shortcut for core structures
 such as text, tables, charts, diagrams, or evidence.
 
-The generic payload must remain constrained enough to prevent
-accidental schema bypass.
-
+Future extension contracts should define their own schemas and
+validation rules without weakening validation of the core payloads.
 ## 15. Confidence and uncertainty
 
 Confidence is optional.
@@ -599,36 +611,50 @@ preserved whenever available.
 ## 17. Validation requirements
 
 The Python models and JSON Schema jointly enforce the CDM validation
-contract, with responsibilities divided according to the constraints each
-validator can express.
+contract. Their responsibilities must be distinguished according to
+the constraints each validator can express.
 
 JSON Schema enforces structural and local constraints, including:
 
-1. Required discriminator.
-2. Valid discriminator values.
-3. ElementType-to-kind compatibility.
-4. Type-specific payload shape.
-5. Valid evidence references.
-6. Valid provenance references.
-7. Numeric bounds and span constraints.
-8. Valid table row and column indexes.
-9. Valid chart series and data-point references.
-10. Valid diagram child references.
-11. Safe asset paths.
-12. No unknown properties in defined core payloads unless explicitly
-    permitted by the contract.
+1. Required fields and discriminators.
+2. Valid discriminator values and ElementType-to-kind compatibility.
+3. Type-specific payload structure.
+4. Required fields, nullability, enums and local field constraints.
+5. Numeric bounds, non-negative table indexes and positive cell spans.
+6. Safe relative asset-path syntax.
+7. Unknown-property restrictions for typed payloads, except where
+   extension data is explicitly permitted.
 
-Cross-element constraints must be enforced by the Python document model
-where JSON Schema cannot conveniently express them. These include references
-between document elements and assets, evidence existence, and graph integrity.
+The current schema does not compare table row and column indexes against
+the dimensions declared by a TablePayload, nor does it validate merged
+cell extents against those dimensions.
 
-A successful JSON Schema validation alone is not sufficient to establish full
-CDM document integrity. Consumers requiring a fully validated CDM document
-must also run the Python document-level validation.
+Cross-element and document-level constraints are enforced by the
+Python CanonicalDocument model. These include:
+
+- Parent, list, table and image-caption references.
+- Existence and type of referenced document elements.
+- Evidence references and asset references.
+- Provenance asset references.
+- Table row indexes, cell-to-row ownership, and merged-cell extents
+  against declared table dimensions when those dimensions are available.
+- Chart axis references and chart-local identifier uniqueness.
+- Chart X/Y axis dimension compatibility.
+- Diagram membership, visual-child references and endpoint integrity.
+- Node-to-shape references and diagram membership consistency.
+- Coordinate-system consistency for diagram-local geometry.
+- Value-record identifier uniqueness and derivation references.
+- Value derivation cycle detection and document hierarchy integrity.
+- Relationship endpoints and warning element references.
+
+A successful JSON Schema validation alone is not sufficient to establish
+full CDM document integrity. Consumers requiring a fully validated CDM
+document must also run Python document-level validation.
 
 Pydantic and JSON Schema must agree on required fields, nullability,
-enums, and field constraints wherever equivalent validation is possible.
-
+enums and equivalent local field constraints. The current tests provide
+targeted parity checks; they should not be interpreted as exhaustive,
+automatic proof of parity for every field.
 ## 18. Schema evolution
 
 The content contract is versioned with CDM.
@@ -682,58 +708,67 @@ The content contract is ready for adapter integration only when:
 - Tests cover both valid and invalid payloads.
 - Existing document-level CDM tests continue to pass.
 
-## Implementation status (Phase 2)
+## Implementation status (CDM model/schema snapshot — 2026-12-09)
 
-Typed content implementation has progressed through two phases in the
-Python CDM model and the versioned JSON Schema.
-
-The following element types have specialized payload models:
+The current Python CDM model and versioned JSON Schema implement
+specialized payload models for:
 
 - Text: `heading`, `paragraph`, `text_block`, `line`, `span`, `caption`.
 - Lists: `list`, `list_item`.
 - Tables: `table`, `table_row`, `table_cell`.
 - Images: `image`, `figure`.
 - Evidence: `evidence`.
-- Charts: `chart`, including typed axes, series, data points and value records.
-- Diagrams: `diagram`, including typed child references.
+- Charts: typed axes, series, data points and value records.
+- Diagrams: diagram containers and typed child references.
 - Visual components: `shape`, `node`, `connector`, `edge`.
 
-The following element types currently use the constrained generic payload:
+The following element types currently use GenericPayload:
 
 `document_section`, `link`, `reference`, `attachment`, `annotation`,
 `warning`.
 
-This is an implementation status, not a declaration that all
-domain-specific payload details are final.
+GenericPayload currently has a constrained outer envelope but free-form
+extension data. It is not yet an extension-specific typed contract.
 
-The Python model enforces element-type-to-content-kind compatibility.
-The JSON Schema independently enforces supported structural constraints
-and content-kind compatibility.
+The Python model enforces ElementType-to-content-kind compatibility.
+The JSON Schema independently enforces the corresponding compatibility
+rules and supported structural constraints.
 
-The Python document model additionally validates cross-element references,
+The Python document model additionally validates cross-element integrity,
 including:
 
 - Parent, list, table and image-caption references.
-- Chart axis, series and data-point identifier uniqueness.
-- Chart series axis references.
-- Diagram visual-child references.
+- Chart axis references and chart-local identifier uniqueness.
+- Chart X/Y axis dimension compatibility.
+- Diagram visual-child references and membership constraints.
 - Node-to-shape references.
 - Connector and edge endpoints.
 - Evidence and asset references.
 - Value-record identifiers and derivation references.
 - Provenance asset references.
-- Document hierarchy integrity.
+- Document hierarchy integrity and cycle detection.
 
 Visual connectors and edges remain distinct from semantic relationships.
 Unknown endpoints and directions are preserved as unknown rather than inferred.
 
-Specialized chart and diagram payloads establish the structural foundation.
-More detailed domain-specific semantics, extraction adapters and
-format-specific mappings remain future implementation work.
+Table row indexes are checked against declared `row_count` when present.
+Each cell's row index must match its owning row. Cell row and column extents
+are checked against declared `row_count` and `column_count` when those
+dimensions are present. These cross-element constraints are enforced by the
+Python `CanonicalDocument` validator; JSON Schema continues to enforce
+local scalar constraints.
+
+The schema generator is `scripts/generate_cdm_schema.py`. In addition to
+generating the Pydantic-derived schema, it adds explicit JSON Schema
+constraints for TableCell and Evidence payload rules that mirror the
+corresponding Pydantic validators.
+
+The current test suite provides broad unit coverage and targeted
+Pydantic/JSON Schema parity checks. Full adapter-level validation against
+real document formats remains future work.
 
 The overall contract remains Draft. This status records implemented
-scope and outstanding work; it does not declare CDM 1.0 final.
-
+scope and known limitations; it does not declare CDM 1.0 final.
 ## Collection nullability
 
 All collection-valued fields in the CDM are non-nullable. This rule

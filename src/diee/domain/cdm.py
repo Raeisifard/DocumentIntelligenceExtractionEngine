@@ -721,6 +721,56 @@ class CanonicalDocument(CDMModel):
                             f"Table row '{element.id}' references invalid cell '{cell_id}'"
                         )
 
+        # Validate table coordinates against declared table dimensions.
+        # This is document-level validation because table, row and cell
+        # payloads are separate elements connected by explicit references.
+        for table_element in self.elements:
+            table_payload = table_element.content
+            if not isinstance(table_payload, TablePayload):
+                continue
+
+            for row_id in table_payload.row_ids:
+                row_element = elements_by_id[row_id]
+                row_payload = row_element.content
+
+                if (
+                    table_payload.row_count is not None
+                    and row_payload.row_index >= table_payload.row_count
+                ):
+                    raise ValueError(
+                        f"Table row index exceeds declared row_count "
+                        f"for table '{table_element.id}'"
+                    )
+
+                for cell_id in row_payload.cell_ids:
+                    cell_element = elements_by_id[cell_id]
+                    cell_payload = cell_element.content
+
+                    if cell_payload.row_index != row_payload.row_index:
+                        raise ValueError(
+                            f"Table cell '{cell_id}' row_index does not match "
+                            f"owning row '{row_id}'"
+                        )
+
+                    if (
+                        table_payload.row_count is not None
+                        and cell_payload.row_index + cell_payload.row_span
+                        > table_payload.row_count
+                    ):
+                        raise ValueError(
+                            f"Table cell '{cell_id}' exceeds declared row_count "
+                            f"for table '{table_element.id}'"
+                        )
+
+                    if (
+                        table_payload.column_count is not None
+                        and cell_payload.column_index + cell_payload.column_span
+                        > table_payload.column_count
+                    ):
+                        raise ValueError(
+                            f"Table cell '{cell_id}' exceeds declared column_count "
+                            f"for table '{table_element.id}'"
+                        )
         # Diagram membership is an explicit relation, independent of parent_id.
         # A visual element may belong to at most one diagram.
         diagram_membership: dict[str, str] = {}

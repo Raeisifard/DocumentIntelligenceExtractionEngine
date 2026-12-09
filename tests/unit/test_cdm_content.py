@@ -254,6 +254,138 @@ def test_accepts_table_hierarchy_and_merged_cell():
 
 
 @pytest.mark.parametrize(
+    (
+        "row_index",
+        "cell_row_index",
+        "column_index",
+        "row_span",
+        "column_span",
+        "expected_error",
+    ),
+    [
+        (2, 2, 0, 1, 1, "row_count"),
+        (0, 1, 0, 1, 1, "does not match"),
+        (1, 1, 0, 2, 1, "row_count"),
+        (0, 0, 2, 1, 1, "column_count"),
+        (0, 0, 1, 1, 2, "column_count"),
+    ],
+)
+def test_rejects_table_coordinates_outside_declared_dimensions(
+    row_index,
+    cell_row_index,
+    column_index,
+    row_span,
+    column_span,
+    expected_error,
+):
+    data = base_document()
+    data["elements"] = [
+        {
+            "id": "table-1",
+            "type": "table",
+            "order": 0,
+            "status": "observed",
+            "content": {
+                "kind": "table",
+                "row_ids": ["row-1"],
+                "row_count": 2,
+                "column_count": 2,
+            },
+            "provenance": [],
+        },
+        {
+            "id": "row-1",
+            "type": "table_row",
+            "order": 1,
+            "status": "observed",
+            "content": {
+                "kind": "table_row",
+                "row_index": row_index,
+                "cell_ids": ["cell-1"],
+            },
+            "provenance": [],
+        },
+        {
+            "id": "cell-1",
+            "type": "table_cell",
+            "order": 2,
+            "status": "observed",
+            "content": {
+                "kind": "table_cell",
+                "row_index": cell_row_index,
+                "column_index": column_index,
+                "row_span": row_span,
+                "column_span": column_span,
+                "state": "present",
+                "value": {
+                    "observed": [
+                        {"id": "cell-obs-1", "value": "Test"}
+                    ]
+                },
+            },
+            "provenance": [],
+        },
+    ]
+
+    with pytest.raises(ValidationError, match=expected_error):
+        CanonicalDocument.model_validate(data)
+
+
+def test_accepts_table_cell_ending_exactly_at_declared_boundaries():
+    data = base_document()
+    data["elements"] = [
+        {
+            "id": "table-1",
+            "type": "table",
+            "order": 0,
+            "status": "observed",
+            "content": {
+                "kind": "table",
+                "row_ids": ["row-1"],
+                "row_count": 2,
+                "column_count": 2,
+            },
+            "provenance": [],
+        },
+        {
+            "id": "row-1",
+            "type": "table_row",
+            "order": 1,
+            "status": "observed",
+            "content": {
+                "kind": "table_row",
+                "row_index": 1,
+                "cell_ids": ["cell-1"],
+            },
+            "provenance": [],
+        },
+        {
+            "id": "cell-1",
+            "type": "table_cell",
+            "order": 2,
+            "status": "observed",
+            "content": {
+                "kind": "table_cell",
+                "row_index": 1,
+                "column_index": 0,
+                "row_span": 1,
+                "column_span": 2,
+                "state": "present",
+                "value": {
+                    "observed": [
+                        {"id": "cell-obs-1", "value": "Boundary"}
+                    ]
+                },
+            },
+            "provenance": [],
+        },
+    ]
+
+    document = CanonicalDocument.model_validate(data)
+
+    assert document.elements[2].content.column_span == 2
+
+@pytest.mark.parametrize(
     "state",
     ["unreadable", "value_unavailable"],
 )
