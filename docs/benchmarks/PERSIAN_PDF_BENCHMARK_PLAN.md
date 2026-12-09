@@ -1,6 +1,6 @@
 # Persian and English PDF Benchmark Plan
 
-**Status:** Phase 0 plan  
+**Status:** Phase 0 methodology plan; benchmark execution pending
 **Date:** 2026-12-08
 
 ## 1. Purpose

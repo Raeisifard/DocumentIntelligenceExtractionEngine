@@ -575,7 +575,7 @@ Proposed initial structure (adjust as implementation decisions are validated):
 ```text
 DocumentIntelligenceExtractionEngine/
 ├── docs/
-│   ├── TECHNICAL_IMPLEMENTATION_SPECIFICATION.md
+│   ├── PRODUCT_AND_TECHNICAL_SPECIFICATION.md
 │   ├── architecture/
 │   ├── api/
 │   ├── decisions/
@@ -621,6 +621,11 @@ DocumentIntelligenceExtractionEngine/
 Model weights, large binaries, model caches, and generated document datasets must not be committed to Git. Keep reproducible scripts and exact model manifests so required assets can be acquired into documented locations before offline use. The application must clearly distinguish missing model assets from extraction failures.
 
 ## 18. Implementation phases
+
+The phase numbers in this section define the product roadmap and its
+acceptance gates. They do not prescribe the numbering of internal
+engineering work packages or task groups; those may be tracked separately
+without changing the product roadmap phase definitions.
 
 Phases should be delivered in order, with demonstrable acceptance evidence at each boundary.
 
@@ -693,14 +698,14 @@ A feature is not complete merely because a demo file produces output. Completion
 9. Quality evaluation against the controlled corpus.
 10. User-visible output and review behavior appropriate to the feature.
 
-## 22. Open design items for the detailed design phase
+## 22. Open design items and future validation decisions
 
 These items should be resolved through technical experiments and documented decisions rather than guessed:
 - Final PDF parser and OCR engine combination.
 - Persian OCR model selection and any specialized fine-tuning strategy.
 - Vision-language model selection and quantization/runtime configuration.
 - Diagram graph schema and Mermaid export rules.
-- Exact CDM schema and migration policy.
+- Finalize the CDM schema after adapter-level validation and define the migration policy for stable CDM releases.
 - Retention and cleanup defaults for source files and job artifacts.
 - Authentication and deployment security profile for the API.
 - Windows packaging and model provisioning strategy.

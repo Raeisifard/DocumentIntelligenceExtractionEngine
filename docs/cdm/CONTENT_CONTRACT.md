@@ -114,21 +114,28 @@ Conceptually:
 
 ```json
 {
-  "observed": {
-    "value": "۱٬۲۵۰",
-    "evidence_ids": ["evidence-12"]
-  },
-  "normalized": {
-    "value": 1250,
-    "method": "persian_digit_normalization",
-    "derived_from": ["evidence-12"]
-  },
+  "observed": [
+    {
+      "id": "observed-1",
+      "value": "۱٬۲۵۰",
+      "evidence_ids": ["evidence-12"]
+    }
+  ],
+  "normalized": [
+    {
+      "id": "normalized-1",
+      "value": 1250,
+      "method": "persian_digit_normalization",
+      "derived_from": ["evidence-12"]
+    }
+  ],
   "interpretations": []
 }
 ```
 
-This example is illustrative. The final JSON Schema and Python model
-must define the exact field names and validation constraints.
+This example illustrates the current Draft field names and collection
+shapes. The JSON Schema and Python model remain authoritative for exact
+field constraints and validation behavior.
 
 ### 4.1 Value constraints
 
@@ -774,6 +781,7 @@ real document formats remains future work.
 
 The overall contract remains Draft. This status records implemented
 scope and known limitations; it does not declare CDM 1.0 final.
+
 ## Collection nullability
 
 All collection-valued fields in the CDM are non-nullable. This rule
@@ -783,6 +791,11 @@ applies to both arrays and mappings (objects).
 - An empty mapping (`{}`) means that no key/value entries are recorded.
 - A non-empty array or mapping contains the members or entries recorded.
 - `null` is not valid for a collection-valued field.
+- A collection-valued property may be omitted when its schema definition
+  does not mark it as required. If present, it must be a non-null array or
+  mapping of the declared type.
+- A required collection-valued property must be present; use an empty
+  collection when it contains no recorded members or entries.
 - Optional single values may use `null` when unavailable, unknown, or not
   applicable, as defined by that field's semantics.
 

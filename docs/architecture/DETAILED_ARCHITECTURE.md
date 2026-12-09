@@ -88,7 +88,7 @@ Local React UI                 External local client
 - Backend: Python + FastAPI.
 - Local job metadata: SQLite.
 - Large source and result artifacts: filesystem, isolated per job.
-- Configuration: environment variables and a single validated settings object.
+- Configuration: safe defaults, an application configuration file, environment-variable overrides, and explicit deployment overrides are resolved through a single validated settings model with deterministic precedence, as defined by the [Configuration-First Policy](CONFIGURATION_POLICY.md).
 - Logging: structured application events; never log full source text by default.
 - Inference runtime: selected per model after hardware benchmarks; no runtime network calls.
 - Initial API bind address: loopback only.

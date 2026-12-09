@@ -92,11 +92,14 @@ Relationships are first-class objects with stable IDs, relation type, source ele
 ## 9. Next step
 
 The conceptual design has been materialized as typed Python domain
-models and a versioned JSON Schema.
+models and a versioned JSON Schema. The contract audit and core
+cross-element integrity checks for the current Draft snapshot are complete.
 
-The next steps are to complete the CDM contract audit, address the
-documented validation gaps, and verify format-specific mappings through
-real PDF, Word, Excel, PowerPoint, email and HTML adapter tests.
+Remaining work is to close documented validation gaps where required and
+verify format-specific mappings through real PDF, Word, Excel, PowerPoint,
+email and HTML adapter tests. Adapter acceptance requires both structural
+validity and preservation of source evidence under the rules in the
+[CDM Content Contract](CONTENT_CONTRACT.md).
 
 An extraction adapter must not be considered accepted solely because
 it can construct a structurally valid CDM document. Its output must
@@ -104,6 +107,11 @@ also preserve source evidence and satisfy the document-level integrity
 rules defined by the CDM Content Contract.
 
 ## Current implementation status (2026-12-09)
+
+The [CDM Content Contract](CONTENT_CONTRACT.md) is the authoritative
+reference for implemented payload constraints, validation behavior and
+known implementation limitations. This document remains the conceptual
+model reference.
 
 The Python CDM model defines specialized payloads for text, lists,
 tables, images, evidence, charts, diagrams, shapes, nodes, connectors
