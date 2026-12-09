@@ -2,7 +2,7 @@
 
 **Status:** Phase 0 design baseline  
 **Date:** 2026-12-08  
-**Specification:** `docs/TECHNICAL_IMPLEMENTATION_SPECIFICATION.md`
+**Specification:** [Product and Technical Specification](../PRODUCT_AND_TECHNICAL_SPECIFICATION.md)
 
 ## 1. Architectural constraints
 

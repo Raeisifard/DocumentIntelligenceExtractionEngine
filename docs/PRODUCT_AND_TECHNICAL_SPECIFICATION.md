@@ -1,4 +1,4 @@
-# Document Intelligence Extraction Engine (DIEE)
+# Document Intelligence Extraction Engine (DIEE) — Product and Technical Specification
 ## Technical Implementation Specification
 
 - **Document version:** 1.0
@@ -661,20 +661,23 @@ The first quality milestone is a reliable PDF pipeline, especially for Persian a
 | Output becomes difficult for downstream LLM analysis | Stable Markdown conventions, CDM JSON and provenance |
 | Vendor/library lock-in | Pluggable engine interfaces and benchmark-based selection |
 
-## 20. Initial Architecture Decision Records (ADRs)
+## 20. Initial Architectural Decisions (Summary)
 
-The following decisions are accepted as initial direction, subject to evidence from implementation and benchmarking:
+The following items summarize the initial architectural decisions accepted
+for the product baseline. They are summaries in this specification, not
+individual ADR documents. The formal decision record is maintained separately
+under `docs/decisions/`.
 
-- **ADR-001 — Standalone product:** DIEE is independent from DocumentIntelligence.
-- **ADR-002 — Offline-first:** runtime processing must not require internet or cloud services.
-- **ADR-003 — Quality-first:** quality and fidelity outrank speed and model compactness.
-- **ADR-004 — Python backend:** Python is the primary implementation language for extraction and AI workloads.
-- **ADR-005 — Versioned CDM:** all format adapters normalize into a versioned canonical model.
-- **ADR-006 — Evidence and provenance:** extracted and inferred content must remain distinguishable and traceable.
-- **ADR-007 — PDF-first delivery:** PDF quality is the first major product milestone.
-- **ADR-008 — API integration boundary:** future DocumentIntelligence integration uses a stable versioned API.
-- **ADR-009 — No model binaries in Git:** model assets are provisioned separately using reproducible manifests/scripts.
-- **ADR-010 — Human approval remains external:** DIEE extracts; DocumentIntelligence owns classification and final archival approval.
+- **Standalone product:** DIEE is independent from DocumentIntelligence.
+- **Offline-first:** runtime processing must not require internet or cloud services.
+- **Quality-first:** quality and fidelity outrank speed and model compactness.
+- **Python backend:** Python is the primary implementation language for extraction and AI workloads.
+- **Versioned CDM:** all format adapters normalize into a versioned canonical model.
+- **Evidence and provenance:** extracted and inferred content must remain distinguishable and traceable.
+- **PDF-first delivery:** PDF quality is the first major product milestone.
+- **API integration boundary:** future DocumentIntelligence integration uses a stable versioned API.
+- **No model binaries in Git:** model assets are provisioned separately using reproducible manifests/scripts.
+- **Human approval remains external:** DIEE extracts; DocumentIntelligence owns classification and final archival approval.
 
 ## 21. Definition of Done
 

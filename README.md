@@ -22,7 +22,7 @@ The product owner approved the technical specification on 2026-12-08. Developmen
 | 2 — Ingestion and safe file handling | Not started |
 | 3 — PDF intelligence | Not started |
 
-See [the technical specification](docs/TECHNICAL_IMPLEMENTATION_SPECIFICATION.md), [detailed architecture](docs/architecture/DETAILED_ARCHITECTURE.md), [CDM draft](docs/architecture/CDM_DRAFT.md), and [benchmark plan](docs/benchmarks/PERSIAN_PDF_BENCHMARK_PLAN.md).
+See [the technical specification](docs/PRODUCT_AND_TECHNICAL_SPECIFICATION.md), [detailed architecture](docs/architecture/DETAILED_ARCHITECTURE.md), [CDM draft](docs/cdm/CDM_MODEL_SPECIFICATION.md), and [benchmark plan](docs/benchmarks/PERSIAN_PDF_BENCHMARK_PLAN.md).
 
 ## Development environment
 
@@ -45,3 +45,26 @@ The versioned API base path is `/api/v1`. The initial foundation exposes health 
 - `tests/`: unit, integration, contract, and evaluation tests.
 - `docs/`: specification, architecture, decisions, API and benchmark plans.
 - `model-manifests/`: exact model provisioning metadata; no model binaries.
+
+---
+
+## Documentation index
+
+The table below identifies the purpose, intended readers, and authority of
+each maintained project document. When documents overlap, the authority
+column identifies the primary source of truth.
+
+<!-- DOCUMENTATION-INDEX:START -->
+
+| Document | Topic | Purpose | Primary audience | When to use it | Authority |
+|---|---|---|---|---|---|
+| [Product and Technical Specification](docs/PRODUCT_AND_TECHNICAL_SPECIFICATION.md) | Product and system requirements | Defines product goals, scope, capabilities, constraints, phases, interfaces, and acceptance criteria. | Product owner, architects, engineering team | Use for product scope, requirements, implementation priorities, and overall acceptance expectations. | Primary product and requirements baseline |
+| [Detailed Architecture](docs/architecture/DETAILED_ARCHITECTURE.md) | Software architecture | Describes architectural layers, components, responsibilities, runtime, storage, job lifecycle, and failure boundaries. | Architects and developers | Use when designing modules, implementing services, or changing component boundaries. | Primary detailed architecture reference |
+| [Configuration Policy](docs/architecture/CONFIGURATION_POLICY.md) | Configuration governance | Defines the mandatory Configuration-First policy and rules for configurable behavior, limits, resources, and integrations. | All developers and architects | Use when adding settings, limits, model choices, feature switches, or operational behavior. | Normative configuration policy |
+| [CDM Model Specification](docs/cdm/CDM_MODEL_SPECIFICATION.md) | Canonical Document Model | Explains the conceptual CDM structure, element model, provenance, relationships, versioning, and implementation status. | Data architects, adapter developers, downstream integrators | Use to understand the CDM concepts and the role of its elements. | Conceptual model reference; detailed semantics are in Content Contract |
+| [CDM Content Contract](docs/cdm/CONTENT_CONTRACT.md) | CDM semantic and integrity rules | Defines content semantics, evidence, normalization, interpretation, payload constraints, references, and cross-element integrity. | CDM implementers, adapter developers, validators | Use when implementing or validating CDM payloads and adapter output. | Normative semantic contract; Draft |
+| [CDM JSON Schema](docs/cdm/cdm.schema.json) | Machine-readable CDM structure | Provides machine-checkable structural validation for the versioned CDM representation. | Software validators and integration developers | Use for JSON validation and tooling that consumes the CDM schema. | Machine-readable structural contract; Draft |
+| [Persian PDF Benchmark Plan](docs/benchmarks/PERSIAN_PDF_BENCHMARK_PLAN.md) | PDF extraction quality | Defines benchmark corpus, ground truth, evaluation methods, and comparison of parsing, layout, and OCR engines. | Evaluation engineers, researchers, product owner | Use when selecting or validating PDF extraction and OCR components. | Benchmark methodology |
+| [ADR-011 — Phase Zero Design Baseline](docs/decisions/ADR-011-phase-zero-design-baseline.md) | Recorded architecture decision | Records the accepted Phase 0 architecture baseline and its consequences. | Architects and engineering leads | Use when reviewing why foundational architecture choices were made. | Formal architecture decision record |
+
+<!-- DOCUMENTATION-INDEX:END -->

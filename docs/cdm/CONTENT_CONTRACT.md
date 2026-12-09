@@ -3,8 +3,13 @@
 **Status:** Draft\
 **Contract version:** 1.0.0-draft\
 **Applies to:** Canonical Document Model (CDM)\
-**Schema:** `docs/cdm/cdm.schema.json`\
+**Schema:** [CDM JSON Schema](cdm.schema.json)\
 **Python models:** `src/diee/domain/cdm.py`
+
+The semantic contract version and the CDM schema version are coordinated
+for each CDM release. They describe different aspects of the same model:
+this document defines semantic requirements, while the JSON Schema defines
+machine-checkable structural constraints. Neither replaces the other.
 
 ---
 
